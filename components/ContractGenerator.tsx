@@ -40,7 +40,8 @@ const ContractGenerator: React.FC<ContractGeneratorProps> = ({ clients, contract
   const [saving, setSaving] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
-  const contractPreviewRef = useRef<HTMLDivElement>(null);
+  // We target the inner content to avoid overflow issues of the scrollable parent
+  const contractContentRef = useRef<HTMLDivElement>(null);
 
   const handleGenerate = async () => {
     if (!selectedClientId) {
@@ -97,29 +98,33 @@ ${details || 'Standard agency services.'}
   };
 
   const handleDownloadPDF = async () => {
-    if (!contractPreviewRef.current || !generatedContent) return;
+    if (!contractContentRef.current || !generatedContent) return;
     
     setDownloading(true);
     const client = clients.find(c => c.id === selectedClientId);
     const fileName = `${client?.company || 'Spiritus'}_${contractType.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
 
+    // html2pdf options refined for multi-page support
     const opt = {
-      margin: 10,
+      margin: 15,
       filename: fileName,
       image: { type: 'jpeg', quality: 0.98 },
       html2canvas: { 
         scale: 2, 
         useCORS: true,
+        logging: false,
         letterRendering: true,
-        scrollX: 0,
-        scrollY: 0
       },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      // Important: 'avoid-all' often causes 1-page bugs. 
+      // Using 'css' and 'legacy' ensures page breaks are respected.
+      pagebreak: { mode: ['css', 'legacy'] }
     };
 
     try {
-      await html2pdf().from(contractPreviewRef.current).set(opt).save();
+      // We pass the inner content specifically to avoid height truncation from the scrollable parent
+      const element = contractContentRef.current;
+      await html2pdf().from(element).set(opt).save();
     } catch (error) {
       console.error("PDF Generation Error:", error);
       alert("Failed to generate PDF. Please try browser printing (Ctrl+P) as a fallback.");
@@ -259,7 +264,7 @@ ${details || 'Standard agency services.'}
                             </>
                         ) : (
                             <>
-                                <Wand2 size={18} className="group-hover:rotate-12 transition-transform" /> Generate Contract
+                                < Wand2 size={18} className="group-hover:rotate-12 transition-transform" /> Generate Contract
                             </>
                         )}
                     </button>
@@ -345,32 +350,35 @@ ${details || 'Standard agency services.'}
             </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-8 sm:p-12 bg-white scroll-smooth" ref={contractPreviewRef}>
-            {generatedContent ? (
-                <div className="prose prose-slate max-w-none prose-headings:font-bold prose-headings:text-slate-900 prose-p:text-slate-700 prose-li:text-slate-700 print:text-black">
-                    <div className="whitespace-pre-wrap">{generatedContent}</div>
-                    
-                    {/* Signature Block */}
-                    <div className="mt-16 pt-8 border-t border-slate-300 grid grid-cols-2 gap-12 not-prose break-inside-avoid">
-                        <div>
-                            <div className="h-12 border-b border-slate-400 mb-2"></div>
-                            <p className="font-bold text-slate-900">Spiritus Agency</p>
-                            <p className="text-xs text-slate-500 uppercase font-bold tracking-wider">Provider Signature</p>
-                        </div>
-                        <div>
-                            <div className="h-12 border-b border-slate-400 mb-2"></div>
-                            <p className="font-bold text-slate-900">{clients.find(c => c.id === selectedClientId)?.name || 'Client Representative'}</p>
-                            <p className="text-xs text-slate-500 uppercase font-bold tracking-wider">Client Signature</p>
+        {/* This scrollable container is for the UI only. html2pdf targets the inner ref. */}
+        <div className="flex-1 overflow-y-auto p-8 sm:p-12 bg-white scroll-smooth no-print">
+            <div ref={contractContentRef} className="bg-white p-4">
+                {generatedContent ? (
+                    <div className="prose prose-slate max-w-none prose-headings:font-bold prose-headings:text-slate-900 prose-p:text-slate-700 prose-li:text-slate-700 print:text-black">
+                        <div className="whitespace-pre-wrap">{generatedContent}</div>
+                        
+                        {/* Signature Block */}
+                        <div className="mt-16 pt-8 border-t border-slate-300 grid grid-cols-2 gap-12 not-prose break-inside-avoid" style={{ pageBreakInside: 'avoid' }}>
+                            <div>
+                                <div className="h-12 border-b border-slate-400 mb-2"></div>
+                                <p className="font-bold text-slate-900">Spiritus Agency</p>
+                                <p className="text-xs text-slate-500 uppercase font-bold tracking-wider">Provider Signature</p>
+                            </div>
+                            <div>
+                                <div className="h-12 border-b border-slate-400 mb-2"></div>
+                                <p className="font-bold text-slate-900">{clients.find(c => c.id === selectedClientId)?.name || 'Client Representative'}</p>
+                                <p className="text-xs text-slate-500 uppercase font-bold tracking-wider">Client Signature</p>
+                            </div>
                         </div>
                     </div>
-                </div>
-            ) : (
-                <div className="h-full flex flex-col items-center justify-center text-slate-300 no-print">
-                    <FileSignature size={64} className="mb-4 opacity-20" />
-                    <p className="text-xl font-bold text-slate-400">Ready to Draft</p>
-                    <p className="text-sm">Select a client and enter deal terms to begin.</p>
-                </div>
-            )}
+                ) : (
+                    <div className="h-full flex flex-col items-center justify-center text-slate-300">
+                        <FileSignature size={64} className="mb-4 opacity-20" />
+                        <p className="text-xl font-bold text-slate-400">Ready to Draft</p>
+                        <p className="text-sm">Select a client and enter deal terms to begin.</p>
+                    </div>
+                )}
+            </div>
         </div>
       </div>
     </div>

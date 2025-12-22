@@ -50,21 +50,34 @@
           background: white !important;
           color: black !important;
         }
-        .print-only {
-          display: block !important;
-        }
         .no-print {
           display: none !important;
         }
         .prose {
           max-width: 100% !important;
           color: #000 !important;
+          background: white !important;
+        }
+        .prose * {
+          background: white !important;
+          color: black !important;
         }
         .glass-panel {
           border: none !important;
           background: transparent !important;
           backdrop-filter: none !important;
         }
+        /* Ensure the PDF handles page breaks correctly */
+        .html2pdf__page-break {
+          display: block;
+          page-break-before: always;
+        }
+      }
+      
+      /* Specific fixes for html2pdf rendering */
+      .pdf-content {
+        background: white;
+        color: black;
       }
     </style>
   <script type="importmap">
