@@ -108,17 +108,18 @@ export const generateLegalContract = async (type: string, clientName: string, de
         const prompt = `
             Draft a formal legal document: "${type}" between "Spiritus Agency" (Provider) and "${clientName}" (Client).
             
-            Key Terms/Scope: ${details}
+            ${details}
             
             Requirements:
             - Professional legal tone.
-            - Standard clauses for digital agency work (Confidentiality, IP rights, Termination, etc. where applicable).
-            - Format using Markdown for headers and lists.
-            - Do not include placeholders like "[Date]" unless necessary for the user to fill in later. Fill in the date as today: ${new Date().toLocaleDateString()}.
+            - Ensure clauses for Jurisdiction and Payment are included if specified in the details.
+            - Include standard clauses for digital agency work (Confidentiality, IP rights, Termination, Indemnification).
+            - Format using Markdown for headers (##) and lists.
+            - Do not include placeholders like "[Date]" unless strictly necessary. Use the provided effective date or today's date: ${new Date().toLocaleDateString()}.
         `;
 
         const response = await ai.models.generateContent({
-            model: 'gemini-2.5-flash',
+            model: 'gemini-3-pro-preview',
             contents: prompt,
         });
 

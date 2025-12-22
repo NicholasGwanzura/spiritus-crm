@@ -1,3 +1,4 @@
+
 export enum ProjectStatus {
   PLANNING = 'Planning',
   IN_PROGRESS = 'In Progress',
@@ -108,4 +109,14 @@ export interface OnboardingWorkflow {
   tasks: OnboardingTask[];
   status: 'Active' | 'Completed';
   startDate: string;
+}
+
+export interface Contract {
+  id: string;
+  clientId: string;
+  clientName: string;
+  type: string;
+  content: string;
+  status: 'Draft' | 'Active' | 'Expired';
+  createdAt: string;
 }

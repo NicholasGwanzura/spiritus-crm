@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { 
   LayoutDashboard, 
@@ -26,7 +27,7 @@ import Settings from './components/Settings';
 import Onboarding from './components/Onboarding';
 import ContractGenerator from './components/ContractGenerator';
 
-import { Project, ProjectStatus, HostingPackage, PaymentStatus, SOP, Client, SystemUser, ReleaseNote, OnboardingWorkflow, Invoice } from './types';
+import { Project, ProjectStatus, HostingPackage, PaymentStatus, SOP, Client, SystemUser, ReleaseNote, OnboardingWorkflow, Invoice, Contract } from './types';
 
 // --- MOCK DATA ---
 const INITIAL_PROJECTS: Project[] = [
@@ -65,6 +66,10 @@ const INITIAL_USERS: SystemUser[] = [
   { id: 'u3', name: 'Sam Design', email: 'sam@spiritus.agency', role: 'Viewer', lastLogin: '1 day ago', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Sam' },
 ];
 
+const INITIAL_CONTRACTS: Contract[] = [
+  { id: 'ct1', clientId: 'c1', clientName: 'Sarah Connor', type: 'Non-Disclosure Agreement (NDA)', content: '## NDA\nThis is a sample NDA...', status: 'Active', createdAt: '2023-11-20' }
+];
+
 const INITIAL_ONBOARDINGS: OnboardingWorkflow[] = [
     {
         id: 'ob1',
@@ -85,6 +90,16 @@ const INITIAL_ONBOARDINGS: OnboardingWorkflow[] = [
 
 const RELEASE_NOTES: ReleaseNote[] = [
   { 
+    version: 'v2.4.0', 
+    date: '2023-11-25', 
+    title: 'Agreement Vault', 
+    changes: [
+        'Ability to save generated contracts to the CRM.',
+        'Agreement history and storage module.',
+        'Persist drafted legal documents across sessions.'
+    ] 
+  },
+  { 
     version: 'v2.3.0', 
     date: '2023-11-20', 
     title: 'Invoicing Platform', 
@@ -103,17 +118,7 @@ const RELEASE_NOTES: ReleaseNote[] = [
         'Integrated Gemini AI for custom checklist generation.',
         'Visual progress tracking for new client setups.'
     ] 
-  },
-  { 
-    version: 'v2.1.0', 
-    date: '2023-11-05', 
-    title: 'Access Control Update', 
-    changes: [
-        'Added Role-Based Access Control (RBAC).',
-        'Implemented Secure Backup & Restore functionality.',
-        'New Settings module for system administration.'
-    ] 
-  },
+  }
 ];
 
 function App() {
@@ -125,6 +130,7 @@ function App() {
   const [sops, setSops] = useState<SOP[]>(INITIAL_SOPS);
   const [clients, setClients] = useState<Client[]>(INITIAL_CLIENTS);
   const [users, setUsers] = useState<SystemUser[]>(INITIAL_USERS);
+  const [contracts, setContracts] = useState<Contract[]>(INITIAL_CONTRACTS);
   const [onboardings, setOnboardings] = useState<OnboardingWorkflow[]>(INITIAL_ONBOARDINGS);
 
   const handleExportData = () => {
@@ -135,6 +141,7 @@ function App() {
         sops,
         hostingPackages,
         invoices,
+        contracts,
         onboardings,
         timestamp: new Date().toISOString()
     };
@@ -262,7 +269,7 @@ function App() {
             {activeTab === 'onboarding' && <Onboarding workflows={onboardings} setWorkflows={setOnboardings} clients={clients} />}
             {activeTab === 'projects' && <ProjectManager projects={projects} setProjects={setProjects} clients={clients} />}
             {activeTab === 'quotes' && <QuoteBuilder />}
-            {activeTab === 'contracts' && <ContractGenerator clients={clients} />}
+            {activeTab === 'contracts' && <ContractGenerator clients={clients} contracts={contracts} setContracts={setContracts} />}
             {activeTab === 'billing' && <Billing packages={hostingPackages} invoices={invoices} setInvoices={setInvoices} clients={clients} />}
             {activeTab === 'sops' && <SopLibrary sops={sops} setSops={setSops} />}
             {activeTab === 'settings' && (
