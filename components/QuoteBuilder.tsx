@@ -1,14 +1,22 @@
-import React, { useState } from 'react';
-import { generateProposalContent } from '../services/geminiService';
-import { Wand2, Download, Send, Plus, Trash2, FileText } from 'lucide-react';
 
-const QuoteBuilder: React.FC = () => {
+import React, { useState } from 'react';
+import { Client } from '../types';
+import { generateProposalContent } from '../services/geminiService';
+import { Wand2, Download, Send, Plus, Trash2, FileText, User } from 'lucide-react';
+
+interface QuoteBuilderProps {
+  clients?: Client[];
+}
+
+const QuoteBuilder: React.FC<QuoteBuilderProps> = ({ clients = [] }) => {
   const [clientName, setClientName] = useState('');
+  const [selectedClientId, setSelectedClientId] = useState('');
   const [projectType, setProjectType] = useState('Web App');
   const [items, setItems] = useState<{ desc: string; cost: number }[]>([{ desc: 'Initial Consultation', cost: 0 }]);
   const [aiProposal, setAiProposal] = useState('');
   const [requirements, setRequirements] = useState('');
   const [generating, setGenerating] = useState(false);
+  const [sending, setSending] = useState(false);
 
   const addItem = () => setItems([...items, { desc: '', cost: 0 }]);
   const removeItem = (index: number) => setItems(items.filter((_, i) => i !== index));
@@ -22,6 +30,14 @@ const QuoteBuilder: React.FC = () => {
 
   const total = items.reduce((acc, item) => acc + item.cost, 0);
 
+  const handleClientSelect = (id: string) => {
+    setSelectedClientId(id);
+    const client = clients.find(c => c.id === id);
+    if (client) {
+      setClientName(client.name);
+    }
+  };
+
   const handleGenerateAI = async () => {
     if (!clientName || !requirements) {
       alert("Please fill in Client Name and Requirements");
@@ -31,6 +47,61 @@ const QuoteBuilder: React.FC = () => {
     const content = await generateProposalContent(clientName, projectType, requirements);
     setAiProposal(content);
     setGenerating(false);
+  };
+
+  const handleSendToClient = async () => {
+    if (!clientName) {
+      alert("Please provide a client name.");
+      return;
+    }
+
+    setSending(true);
+
+    const client = clients.find(c => c.id === selectedClientId || c.name === clientName);
+    let email = client?.email;
+
+    if (!email) {
+      email = prompt(`No email found for "${clientName}". Please enter the destination email address:`, "");
+      if (!email) {
+        setSending(false);
+        return;
+      }
+    }
+
+    // Basic email validation
+    if (!email.includes('@')) {
+      alert("Invalid email address.");
+      setSending(false);
+      return;
+    }
+
+    // Simulate sending delay
+    setTimeout(() => {
+      const summary = items.map(i => `- ${i.desc}: $${i.cost.toLocaleString()}`).join('\n');
+      const message = `
+SIMULATED EMAIL DISPATCH
+---------------------------------------
+To: ${email}
+Subject: Project Quote: ${projectType} - Spiritus Agency
+
+Hi ${clientName},
+
+Please find our proposal for your ${projectType} project.
+
+TOTAL ESTIMATE: $${total.toLocaleString()}
+
+Scope & Items:
+${summary}
+
+${aiProposal ? `\nProject Summary:\n${aiProposal}` : ''}
+
+Best regards,
+Spiritus Agency
+      `.trim();
+
+      alert(message);
+      setSending(false);
+    }, 1200);
   };
 
   const handleExportPDF = (name: string, type: string, quoteItems: typeof items, quoteTotal: number) => {
@@ -53,7 +124,7 @@ const QuoteBuilder: React.FC = () => {
   };
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 animate-fade-in">
       {/* Input Section */}
       <div className="space-y-6">
         <div className="glass-panel p-6 rounded-2xl border border-white/5">
@@ -66,11 +137,30 @@ const QuoteBuilder: React.FC = () => {
           
           <div className="space-y-5">
             <div>
-                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Client Name</label>
+                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Select Client (Optional)</label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16} />
+                  <select 
+                      value={selectedClientId}
+                      onChange={(e) => handleClientSelect(e.target.value)}
+                      className="w-full bg-slate-900/50 border border-slate-700/50 rounded-xl pl-10 pr-4 py-3 text-white outline-none appearance-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all text-sm"
+                  >
+                      <option value="">-- Quick Select Existing Client --</option>
+                      {clients.map(c => (
+                          <option key={c.id} value={c.id}>{c.name} ({c.company})</option>
+                      ))}
+                  </select>
+                </div>
+            </div>
+            <div>
+                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Client Name / Display Name</label>
                 <input 
                     type="text" 
                     value={clientName}
-                    onChange={(e) => setClientName(e.target.value)}
+                    onChange={(e) => {
+                      setClientName(e.target.value);
+                      if (selectedClientId) setSelectedClientId('');
+                    }}
                     className="w-full bg-slate-900/50 border border-slate-700/50 rounded-xl p-3 text-white focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 outline-none transition-all placeholder:text-slate-600"
                     placeholder="e.g. Acme Corp"
                 />
@@ -103,9 +193,9 @@ const QuoteBuilder: React.FC = () => {
              <button 
                 onClick={handleGenerateAI}
                 disabled={generating}
-                className="w-full py-3 bg-gradient-to-r from-violet-600 to-indigo-600 rounded-xl text-white font-bold hover:shadow-lg hover:shadow-indigo-500/25 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 group"
+                className="w-full py-3 bg-gradient-to-r from-violet-600 to-indigo-600 rounded-xl text-white font-bold hover:shadow-lg hover:shadow-indigo-500/25 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
             >
-                <Wand2 size={18} className="group-hover:rotate-12 transition-transform" />
+                <Wand2 size={18} className={generating ? 'animate-spin' : 'group-hover:rotate-12 transition-transform'} />
                 {generating ? 'Drafting Proposal...' : 'Generate Scope with AI'}
             </button>
           </div>
@@ -133,7 +223,7 @@ const QuoteBuilder: React.FC = () => {
                             value={item.cost}
                             onChange={(e) => updateItem(idx, 'cost', e.target.value)}
                             placeholder="0.00"
-                            className="w-28 bg-slate-900/50 border border-slate-700/50 rounded-xl p-3 text-white text-sm text-right focus:border-indigo-500/50 outline-none"
+                            className="w-28 bg-slate-900/50 border border-slate-700/50 rounded-xl p-3 text-white text-sm text-right focus:border-indigo-500/50 outline-none font-mono"
                         />
                         <button onClick={() => removeItem(idx)} className="p-3 text-slate-600 hover:text-red-400 hover:bg-red-500/10 rounded-xl transition-colors">
                             <Trash2 size={18} />
@@ -219,8 +309,13 @@ const QuoteBuilder: React.FC = () => {
                 >
                     <Download size={18} /> Download PDF
                 </button>
-                <button className="flex-1 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/30">
-                    <Send size={18} /> Send to Client
+                <button 
+                    onClick={handleSendToClient}
+                    disabled={sending}
+                    className="flex-1 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/30 disabled:opacity-70"
+                >
+                    <Send size={18} className={sending ? 'animate-pulse' : ''} />
+                    {sending ? 'Sending...' : 'Send to Client'}
                 </button>
             </div>
         </div>

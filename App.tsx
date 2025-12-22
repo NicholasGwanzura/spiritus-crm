@@ -268,7 +268,7 @@ function App() {
             {activeTab === 'clients' && <ClientManager clients={clients} setClients={setClients} />}
             {activeTab === 'onboarding' && <Onboarding workflows={onboardings} setWorkflows={setOnboardings} clients={clients} />}
             {activeTab === 'projects' && <ProjectManager projects={projects} setProjects={setProjects} clients={clients} />}
-            {activeTab === 'quotes' && <QuoteBuilder />}
+            {activeTab === 'quotes' && <QuoteBuilder clients={clients} />}
             {activeTab === 'contracts' && <ContractGenerator clients={clients} contracts={contracts} setContracts={setContracts} />}
             {activeTab === 'billing' && <Billing packages={hostingPackages} invoices={invoices} setInvoices={setInvoices} clients={clients} />}
             {activeTab === 'sops' && <SopLibrary sops={sops} setSops={setSops} />}

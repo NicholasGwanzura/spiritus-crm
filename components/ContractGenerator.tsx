@@ -1,5 +1,4 @@
-
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Client, Contract } from '../types';
 import { generateLegalContract } from '../services/geminiService';
 import { 
@@ -19,6 +18,9 @@ import {
   ArrowRight
 } from 'lucide-react';
 
+// Declaration for html2pdf which is loaded via script tag in index.html
+declare var html2pdf: any;
+
 interface ContractGeneratorProps {
   clients: Client[];
   contracts: Contract[];
@@ -36,6 +38,9 @@ const ContractGenerator: React.FC<ContractGeneratorProps> = ({ clients, contract
   const [generatedContent, setGeneratedContent] = useState('');
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
+  const contractPreviewRef = useRef<HTMLDivElement>(null);
 
   const handleGenerate = async () => {
     if (!selectedClientId) {
@@ -91,6 +96,38 @@ ${details || 'Standard agency services.'}
     alert("Contract text copied to clipboard!");
   };
 
+  const handleDownloadPDF = async () => {
+    if (!contractPreviewRef.current || !generatedContent) return;
+    
+    setDownloading(true);
+    const client = clients.find(c => c.id === selectedClientId);
+    const fileName = `${client?.company || 'Spiritus'}_${contractType.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+
+    const opt = {
+      margin: 10,
+      filename: fileName,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { 
+        scale: 2, 
+        useCORS: true,
+        letterRendering: true,
+        scrollX: 0,
+        scrollY: 0
+      },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+    };
+
+    try {
+      await html2pdf().from(contractPreviewRef.current).set(opt).save();
+    } catch (error) {
+      console.error("PDF Generation Error:", error);
+      alert("Failed to generate PDF. Please try browser printing (Ctrl+P) as a fallback.");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   const loadContractFromHistory = (contract: Contract) => {
     setGeneratedContent(contract.content);
     setContractType(contract.type);
@@ -101,7 +138,7 @@ ${details || 'Standard agency services.'}
   return (
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 h-[calc(100vh-140px)] animate-fade-in">
       {/* Controls Section */}
-      <div className="flex flex-col gap-6 overflow-hidden">
+      <div className="flex flex-col gap-6 overflow-hidden no-print">
         {/* Tab Switcher */}
         <div className="flex bg-slate-900/50 p-1 rounded-xl border border-white/10 w-fit">
             <button 
@@ -277,7 +314,7 @@ ${details || 'Standard agency services.'}
 
       {/* Preview Section */}
       <div className="bg-white rounded-xl shadow-2xl overflow-hidden flex flex-col h-full relative">
-        <div className="bg-slate-100 border-b border-slate-200 p-4 flex justify-between items-center sticky top-0 z-10">
+        <div className="bg-slate-100 border-b border-slate-200 p-4 flex justify-between items-center sticky top-0 z-10 no-print">
             <div className="flex items-center gap-2 text-slate-600">
                 <FileSignature size={18} />
                 <span className="font-semibold text-sm">Agreement Preview</span>
@@ -298,19 +335,23 @@ ${details || 'Standard agency services.'}
                 <button onClick={() => window.print()} className="p-2 hover:bg-slate-200 rounded-lg text-slate-600 transition-colors" title="Print">
                     <Printer size={18} />
                 </button>
-                <button onClick={() => alert("PDF Export triggered (Simulation)")} className="flex items-center gap-2 px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-bold hover:bg-slate-800 transition-colors">
-                    <Download size={14} /> Download PDF
+                <button 
+                  onClick={handleDownloadPDF} 
+                  disabled={downloading || !generatedContent}
+                  className="flex items-center gap-2 px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-bold hover:bg-slate-800 transition-colors shadow-lg disabled:opacity-50"
+                >
+                    <Download size={14} /> {downloading ? 'Preparing...' : 'Download PDF'}
                 </button>
             </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-8 sm:p-12 bg-white">
+        <div className="flex-1 overflow-y-auto p-8 sm:p-12 bg-white scroll-smooth" ref={contractPreviewRef}>
             {generatedContent ? (
-                <div className="prose prose-slate max-w-none prose-headings:font-bold prose-headings:text-slate-900 prose-p:text-slate-700 prose-li:text-slate-700">
+                <div className="prose prose-slate max-w-none prose-headings:font-bold prose-headings:text-slate-900 prose-p:text-slate-700 prose-li:text-slate-700 print:text-black">
                     <div className="whitespace-pre-wrap">{generatedContent}</div>
                     
                     {/* Signature Block */}
-                    <div className="mt-16 pt-8 border-t border-slate-300 grid grid-cols-2 gap-12 not-prose">
+                    <div className="mt-16 pt-8 border-t border-slate-300 grid grid-cols-2 gap-12 not-prose break-inside-avoid">
                         <div>
                             <div className="h-12 border-b border-slate-400 mb-2"></div>
                             <p className="font-bold text-slate-900">Spiritus Agency</p>
@@ -324,7 +365,7 @@ ${details || 'Standard agency services.'}
                     </div>
                 </div>
             ) : (
-                <div className="h-full flex flex-col items-center justify-center text-slate-300">
+                <div className="h-full flex flex-col items-center justify-center text-slate-300 no-print">
                     <FileSignature size={64} className="mb-4 opacity-20" />
                     <p className="text-xl font-bold text-slate-400">Ready to Draft</p>
                     <p className="text-sm">Select a client and enter deal terms to begin.</p>

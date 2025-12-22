@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Spiritus Agency CRM</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
       body {
@@ -41,6 +42,29 @@
         background: linear-gradient(to right, #818cf8, #c084fc);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
+      }
+
+      /* Print Styles for PDF Generation and Browser Printing */
+      @media print {
+        body {
+          background: white !important;
+          color: black !important;
+        }
+        .print-only {
+          display: block !important;
+        }
+        .no-print {
+          display: none !important;
+        }
+        .prose {
+          max-width: 100% !important;
+          color: #000 !important;
+        }
+        .glass-panel {
+          border: none !important;
+          background: transparent !important;
+          backdrop-filter: none !important;
+        }
       }
     </style>
   <script type="importmap">
